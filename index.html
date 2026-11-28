@@ -336,6 +336,16 @@ html.mob #zoomPill{bottom:8px}
 #bExport{position:sticky;right:0;z-index:2;box-shadow:-10px 0 12px var(--p1)}
 html.mob #mobNav button svg{width:20px;height:20px}
 
+/* tay cầm xoay khung ảnh */
+.slot.rsel{overflow:visible}
+.rh{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--gold);z-index:5;touch-action:none;
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M20 3v5h-5' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M20 3v5h-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") 12 12,crosshair}
+.rh::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--gold)}
+.rh.nw{left:-24px;top:-24px}.rh.ne{right:-24px;top:-24px}.rh.sw{left:-24px;bottom:-24px}.rh.se{right:-24px;bottom:-24px}
+html.mob .rh{width:26px;height:26px}
+html.mob .rh.nw{left:-34px;top:-34px}html.mob .rh.ne{right:-34px;top:-34px}html.mob .rh.sw{left:-34px;bottom:-34px}html.mob .rh.se{right:-34px;bottom:-34px}
+.rtip{position:fixed;z-index:999;pointer-events:none;background:rgba(20,20,22,.9);color:#fff;font:600 12px/1 system-ui;padding:5px 7px;border-radius:5px}
+
 #bVideo{display:none!important}
 
 </style>
@@ -19800,7 +19810,7 @@ module.exports = ZStream;
  * dựng trang 300 DPI bằng canvas, xuất JPG / PDF / PSD, kích hoạt key ký số + máy chủ Google. */
 (function () {
   'use strict';
-  const VERSION = '1.8.1-web';
+  const VERSION = '1.8.2-web';
   const DPI = 300, PXMM = DPI / 25.4, px = (mm) => Math.round((mm / 25.4) * DPI);
   const KEY_SERVER = "https://script.google.com/macros/s/AKfycbzshebRX21vObW4hmrl4hlKm99FCSpi_Fpf5Kr_NoyipedkzaxI6qWdY6RZUMrZ75Ey/exec";
   const LIC_PUB_JWK = {"kty":"EC","x":"wK42gYywaK06RmbkxfoJ6Sqohe0D6Uz-7OGZQeAqab4","y":"5IL0sSFf_Al_R6mSULD3eE0MwvvnoqSzn2t2e1cNbLo","crv":"P-256"};
@@ -20189,6 +20199,12 @@ module.exports = ZStream;
 
   /* Xoay (0/90/180/270, chiều kim đồng hồ) + lật ảnh trong khung.
    * Ảnh "đã định hướng" = xoay(lật(ảnh gốc)). Mọi phép cắt (cropRegion) tính trên ảnh đã định hướng. */
+  /* Lề thêm cho bóng/viền dưới khung xoay góc bất kỳ */
+  function rotPad(r, st) {
+    if (!st || !st.rot) return 0;
+    const a = (st.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    return Math.max(Math.max(r.w, r.h) * 0.12, Math.max((r.w * c + r.h * s - r.w) / 2, (r.w * s + r.h * c - r.h) / 2) + 2);
+  }
   function orient(d) {
     const r = (((d && d.rot) || 0) % 360 + 360) % 360;
     return { rot: r, fh: !!(d && d.fh), fv: !!(d && d.fv), on: !!(r || (d && (d.fh || d.fv))) };
@@ -20304,7 +20320,7 @@ module.exports = ZStream;
     return null;
   }
 
-  return { DPI, mmToPx, computeSlotRects, cropRegion, orient, odims, unorientPt, drawOriented, zoneRect, spreadRects, shapePath, polyBounds, frameUnder, fadeSvg, fadeCss, luma, bgColorAt, RECT };
+  return { DPI, mmToPx, computeSlotRects, cropRegion, rotPad, orient, odims, unorientPt, drawOriented, zoneRect, spreadRects, shapePath, polyBounds, frameUnder, fadeSvg, fadeCss, luma, bgColorAt, RECT };
 });
 
 </script>
@@ -20936,7 +20952,7 @@ module.exports = ZStream;
       const left = Math.max(0, px(x0) + pb), top = Math.max(0, px(y0) + pb);
       const sw = Math.max(1, Math.min(cw - left, px(x1) + pb - left)), sh = Math.max(1, Math.min(ch - top, px(y1) + pb - top));
       // viền trắng + bóng đổ
-      const pad = 14 + (st.border || 0) * 2 + (st.rot ? Math.max(r.w, r.h) * 0.12 : 0), ox = r.x - pad, oy = r.y - pad;
+      const pad = 14 + (st.border || 0) * 2 + Shared.rotPad(r, st), ox = r.x - pad, oy = r.y - pad;
       const body = Shared.frameUnder(r, st, bMm, withBleed, ox, oy, K, 'f' + i);
       if (body) {
         const img = await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil((r.w + 2 * pad) * K)}" height="${Math.ceil((r.h + 2 * pad) * K)}">${body}</svg>`);
@@ -21579,6 +21595,48 @@ module.exports = ZStream;
     const ctx = { k, ink, align, title: T, look, top: o.top || '' };
     const tries = o.force && o.force.pt ? [o.force.pt] : [];
     if (!tries.length) for (let pt = range[0]; pt >= range[1] - 0.01; pt -= 0.5) tries.push(pt);
+    /* Tự chọn 1 dòng hay 2 dòng: tìm cỡ lớn nhất vừa khung cho từng cách, rồi mới so.
+     * Chỉ ngắt dòng khi chữ to hơn hẳn (≥ 1,35 lần) VÀ mỗi dòng tiêu đề không ngắn hơn dòng phụ;
+     * tiêu đề ngắn (≤ 3 từ, ≤ 16 ký tự) luôn ưu tiên một dòng nếu vừa ở cỡ ≥ cỡ nhỏ nhất. */
+    const auto = !o.force && !(look === 'poster' && !script);
+    if (auto) {
+      const one = fitWith({ ...o, force: null }, 0), two = fitWith({ ...o, force: null }, 1);
+      if (!two) return one; if (!one) return two;
+      const words = T.trim().split(/\s+/).length, short = words <= 3 && T.length <= 16;
+      const subW = S ? shapeLine(pickFont(st.sub.font, S), S, Math.max(subR[1], Math.min(subR[0], Math.round(Math.min(two.fmt.pt, 60) * 0.3 * 2) / 2)) * PT * k, st.sub.track).adv : 0;
+      const sp = splitBalanced(fk, T, two.fmt.pt * PT * k * opt, tvx.track) || [T];
+      const tW = Math.max(...sp.map((l) => shapeLine(fk, l, two.fmt.pt * PT * k * opt, tvx.track).adv));
+      const worth = two.fmt.pt >= one.fmt.pt * (short ? 1.6 : 1.35) && tW >= subW * 0.95;
+      return worth ? two : one;
+    }
+    return fitWith(o, null);
+  }
+  // Thử cỡ chữ từ lớn xuống nhỏ; only = 0 (chỉ 1 dòng), 1 (chỉ cách ngắt dòng), null (như cũ)
+  function fitWith(o, only) {
+    const { st, title, sub, role, k, ink, align, maxW, maxH } = o;
+    const look = o.look || 'classic';
+    let tv = o.tv;
+    if (look === 'overlap') tv = { font: o.font && SCRIPT.has(o.font) ? o.font : 'greatVibes', case: 'title' };
+    else if (look === 'name') tv = { font: o.font || 'greatVibes', case: 'title', track: o.font && !SCRIPT.has(o.font) ? 0.04 : 0 };
+    else if (o.font) tv = { ...tv, font: o.font, track: SCRIPT.has(o.font) ? 0 : (tv.track || (tv.case === 'upper' ? 0.12 : 0)) };
+    if (look === 'poster' && !(o.font && SCRIPT.has(o.font))) tv = { ...tv, font: SCRIPT.has(tv.font) ? 'playfair' : tv.font, case: 'upper', track: 0.03 };
+    if ((look === 'outline' || look === 'shadow3d') && !o.font && SCRIPT.has(tv.font)) tv = { font: look === 'outline' ? 'montserratSemiBold' : 'playfairBold', case: 'upper', track: look === 'outline' ? 0.14 : 0.06 };
+    if (look === 'outline' && !SCRIPT.has(tv.font)) tv = { ...tv, case: 'upper' };
+    const fmt = o.fmt || {};
+    const base = pickFont(tv.font, title);
+    const tvar = variant(base, fmt.bold, fmt.italic);
+    const fk = tvar.fk;
+    const script = SCRIPT.has(base);
+    const T = applyCase(title, script ? 'title' : tv.case);
+    const S = sub ? applyCase(sub, 'upper') : '';
+    const opt = script ? (OPT[base] || 1.3) : 1;
+    const big = look === 'poster' || look === 'overlap' || look === 'name';
+    const range = big ? (role === 'hero' ? [96, 36] : [80, 30]) : role === 'hero' ? [72, 24] : [58, 20];
+    const subR = role === 'hero' ? [18, 11] : [16, 10];
+    const tvx = { fk, track: script ? 0 : (tv.track || 0), fx: tvar };
+    const ctx = { k, ink, align, title: T, look, top: o.top || '' };
+    const tries = o.force && o.force.pt ? [o.force.pt] : [];
+    if (!tries.length) for (let pt = range[0]; pt >= range[1] - 0.01; pt -= 0.5) tries.push(pt);
     for (const pt of tries) {
       const tSize = pt * PT * k * opt;
       const sPt = Math.max(subR[1], Math.min(subR[0], Math.round(Math.min(pt, 60) * 0.3 * 2) / 2));
@@ -21588,6 +21646,8 @@ module.exports = ZStream;
       else { const sp = splitBalanced(fk, T, tSize, tvx.track); if (sp) options.push(sp); }
       if (o.force && o.force.split != null) options = [options[Math.min(options.length - 1, o.force.split)]];
       for (let oi = 0; oi < options.length; oi++) {
+        if (only != null && options.length > 1 && oi !== only) continue;
+        if (only === 1 && options.length < 2) break;
         const lines = options[oi];
         for (const subLines of S ? [[S], splitBalanced(pickFont(st.sub.font, S), S, sSize, st.sub.track) || [S]] : [[]]) {
           const lead = look === 'poster' ? 0.16 : null;
@@ -21954,7 +22014,7 @@ module.exports = ZStream;
     return s + '</g>';
   }
 
-  return { GENRES, FONT_FILES, FONT_CHOICES, LOOKS, init, ready, layoutAlbum, layoutManual, suggestSpot, toSvg, genreById, _freeZones: freeZones };
+  return { GENRES, FONT_FILES, FONT_CHOICES, LOOKS, init, ready, layoutAlbum, layoutManual, suggestSpot, toSvg, genreById, _freeZones: freeZones, _fitBlock: fitBlock };
 });
 
 </script>
@@ -22271,6 +22331,35 @@ function applyCrop(img, ph, d, sw, sh) {
   img.style.left = ccx - (ph.w * k) / 2 + 'px'; img.style.top = ccy - (ph.h * k) / 2 + 'px';
   img.style.transform = o.on ? `rotate(${o.rot}deg) scale(${o.fh ? -1 : 1},${o.fv ? -1 : 1})` : '';
   return reg;
+}
+// Kéo tay cầm ở góc khung để xoay khung ảnh góc tuỳ ý (Shift: bắt nấc 15°; gần 0/90/180° tự hít thẳng)
+function startRotate(e, sp, i, s) {
+  if (e.button !== 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const st0 = rectsFor(sp)[i].style || {}, r0 = st0.rot || 0;
+  const b = s.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  const ang = (ev) => (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI;
+  const a0 = ang(e);
+  const tip = el('div', 'rtip'); document.body.appendChild(tip);
+  let cur = r0;
+  const norm = (a) => { a = ((a % 360) + 540) % 360 - 180; return Math.round(a * 2) / 2; };
+  const mv = (ev) => {
+    if (ev.pointerId !== e.pointerId || PINCH.active) return;
+    let a = norm(r0 + ang(ev) - a0);
+    if (ev.shiftKey) a = Math.round(a / 15) * 15;
+    else for (const t of [-180, -90, 0, 90, 180]) if (Math.abs(a - t) < 2) a = t;
+    cur = a === -180 ? 180 : a;
+    s.style.transform = cur ? `rotate(${cur}deg)` : '';
+    tip.textContent = `${cur > 0 ? '+' : ''}${cur}°`;
+    tip.style.left = ev.clientX + 16 + 'px'; tip.style.top = ev.clientY + 16 + 'px';
+  };
+  const up = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    tip.remove();
+    if (cur !== r0) { state.slot = i; setStyle(sp, i, { rot: cur }); }
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
 // sau khi zoom/kéo: ghi lại tâm vùng cắt (đã chặn trong mép ảnh) theo toạ độ ảnh đã định hướng
 function storeCenter(d, ph, reg) { const D = Shared.odims(ph, d); d.cx = (reg.left + reg.width / 2) / D.w; d.cy = (reg.top + reg.height / 2) / D.h; }
@@ -22999,7 +23088,7 @@ function buildSpreadEl(sp, scale, o = {}) {
     const st = { ...(r.style || {}), ...((d && d.fx) || {}) };
     // lớp dưới: bóng đổ + viền trắng / giấy xé
     if (!r.fill && (st.border || st.shadow) && (ph || o.interactive)) {
-      const pad = 14 + (st.border || 0) * 2 + (st.rot ? Math.max(r.w, r.h) * 0.12 : 0), ox = r.x - pad, oy = r.y - pad;
+      const pad = 14 + (st.border || 0) * 2 + Shared.rotPad(r, st), ox = r.x - pad, oy = r.y - pad;
       const u = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); u.classList.add('under'); u.dataset.i = i;
       u.setAttribute('width', (r.w + 2 * pad) * scale); u.setAttribute('height', (r.h + 2 * pad) * scale);
       u.style.cssText = `left:${ox * scale}px;top:${oy * scale}px`;
@@ -23029,6 +23118,7 @@ function buildSpreadEl(sp, scale, o = {}) {
       clip.appendChild(img); applyCrop(img, ph, d, w, h);
     } else if (o.interactive) { s.classList.add('empty'); if (!r.shape && w > 90) { const t = el('span'); t.textContent = 'Kéo ảnh vào đây'; s.appendChild(t); } }
     if (o.interactive && state.msel.f.has(i)) s.classList.add('msel');
+    if (o.interactive) s._rot = () => addRotHandles(s, sp, i, r);
     if (o.interactive && state.fedit === i) {
       s.classList.add('fedit');
       ['nw', 'ne', 'sw', 'se', 'n', 's', 'w', 'e'].forEach((c) => { const hd = el('div', 'fh ' + c); hd.dataset.h = c; s.appendChild(hd); });
@@ -23336,8 +23426,14 @@ function zoomView(factor, cx, cy) {
   }
 }
 function fitView() { state.view = 1; renderStage(); }
+function addRotHandles(s, sp, i, r) {
+  $$('.rh', s).forEach((h) => h.remove()); s.classList.remove('rsel');
+  if (r.fill || state.slot !== i || state.tsel != null || mselCount()) return;
+  s.classList.add('rsel');
+  ['nw', 'ne', 'sw', 'se'].forEach((c) => { const hd = el('div', 'rh ' + c); hd.title = 'Kéo để xoay khung ảnh (giữ Shift: từng nấc 15°)'; hd.addEventListener('pointerdown', (e) => startRotate(e, sp, i, s)); s.appendChild(hd); });
+}
 function markSel() {
-  $$('#spreadHost .slot').forEach((s) => s.classList.toggle('sel', +s.dataset.i === state.slot));
+  $$('#spreadHost .slot').forEach((s) => { s.classList.toggle('sel', +s.dataset.i === state.slot); if (s._rot) s._rot(); });
   const sp = curSpread(), d = sp && state.slot != null && sp.slots[state.slot];
   $('#zoom').value = d && d.photoId ? d.zoom : 1;
   updateInfo();
