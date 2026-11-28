@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HongVu Album Studio</title>
 <style>
 :root{--bg:#1A1A1C;--p1:#202023;--p2:#28282c;--ln:#37373c;--tx:#d9d7d2;--mu:#8b8b92;--gold:#c8a96a;--red:#e0454f}
@@ -294,39 +295,46 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 
 /* ---------- Điện thoại (≤ 760px) ---------- */
 #mobNav,#mobClose{display:none}
-@media (max-width:760px){
-  html,body{overscroll-behavior:none}
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:46px minmax(0,1fr) auto 78px 56px}
-  #top{grid-column:1;gap:6px;padding:0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-  #top::-webkit-scrollbar{display:none}
-  #top>*{flex:0 0 auto}
-  .brand span,#saveState,#bFlip span,#bVideo span,#bExport span{display:none}
-  #pName{width:110px}
-  #stage{grid-column:1;min-height:0}
-  #canvasWrap{touch-action:none}
-  #bar{padding:5px 8px 6px}
-  #bar .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  #bar .tools::-webkit-scrollbar{display:none}
-  .tools .tg{flex:0 0 auto}
-  .tl,.tools button span{display:none}
-  .tools button{height:34px;min-width:36px;padding:0 8px}
-  #strip{grid-column:1;padding:6px 8px;gap:8px}
-  #strip .tn{font-size:10px}
-  #left{position:fixed;left:0;right:0;bottom:56px;height:64vh;z-index:70;border-radius:14px 14px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);
-    transform:translateY(calc(100% + 60px));transition:transform .22s ease;border-top:1px solid var(--ln)}
-  #left.mopen{transform:none}
-  #mobClose{display:block;position:absolute;right:8px;top:6px;z-index:2}
-  #left .tabs{padding-right:44px}
-  #phGrid{grid-template-columns:repeat(4,1fr)}
-  .tplgrid{grid-template-columns:repeat(2,1fr)}
-  #mobNav{display:flex;position:fixed;left:0;right:0;bottom:0;height:56px;z-index:80;background:var(--p1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
-  #mobNav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:0;color:var(--mu);font-size:11px;height:100%}
-  #mobNav button.on{color:var(--gold)}
-  .card,#typoEdit,.vidCard,.heroCard,.infoBox,.licBox{width:auto!important;max-width:94vw;box-sizing:border-box}
-  #typoEdit{left:3vw!important;right:3vw!important}
-  .ctx{max-width:92vw}
-  #zoomPill{bottom:8px}
-}
+/* bật bằng JS: màn hình ≤ 760px, hoặc máy cảm ứng (iPad, máy tính bảng) ≤ 1100px */
+html.mob,html.mob body{overscroll-behavior:none}
+html.mob #app{grid-template-columns:minmax(0,1fr);grid-template-rows:46px minmax(0,1fr) auto 78px 56px}
+html.mob #top{grid-column:1;gap:6px;padding:0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+html.mob #top::-webkit-scrollbar{display:none}
+html.mob #top>*{flex:0 0 auto}
+html.mob .brand span,html.mob #saveState,html.mob #bFlip span,html.mob #bVideo span,html.mob #bExport span{display:none}
+html.mob #pName{width:110px}
+html.mob #stage{grid-column:1;min-height:0}
+html.mob #canvasWrap{touch-action:none}
+html.mob #bar{padding:5px 8px 6px}
+html.mob #bar .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.mob #bar .tools::-webkit-scrollbar{display:none}
+html.mob .tools .tg{flex:0 0 auto}
+html.mob .tl,html.mob .tools button span{display:none}
+html.mob .tools button{height:34px;min-width:36px;padding:0 8px}
+html.mob #strip{grid-column:1;padding:6px 8px;gap:8px}
+html.mob #strip .tn{font-size:10px}
+html.mob #left{position:fixed;left:0;right:0;bottom:56px;height:64vh;z-index:70;border-radius:14px 14px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);
+transform:translateY(calc(100% + 60px));transition:transform .22s ease;border-top:1px solid var(--ln)}
+html.mob #left.mopen{transform:none}
+html.mob #mobClose{display:block;position:absolute;right:8px;top:6px;z-index:2}
+html.mob #left .tabs{padding-right:44px}
+html.mob #phGrid{grid-template-columns:repeat(4,1fr)}
+html.mob .tplgrid{grid-template-columns:repeat(2,1fr)}
+html.mob #mobNav{display:flex;position:fixed;left:0;right:0;bottom:0;height:56px;z-index:80;background:var(--p1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+html.mob #mobNav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:0;color:var(--mu);font-size:11px;height:100%}
+html.mob #mobNav button.on{color:var(--gold)}
+html.mob .card,html.mob #typoEdit,html.mob .vidCard,html.mob .heroCard,html.mob .infoBox,html.mob .licBox{width:auto!important;max-width:94vw;box-sizing:border-box}
+html.mob #typoEdit{left:3vw!important;right:3vw!important}
+html.mob .ctx{max-width:92vw}
+html.mob #zoomPill{bottom:8px}
+
+
+/* thanh trên không bao giờ che nút Xuất */
+#top{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+#top>*{flex-shrink:0}
+#bExport{position:sticky;right:0;z-index:2;box-shadow:-10px 0 12px var(--p1)}
+html.mob #mobNav button svg{width:20px;height:20px}
 
 #bVideo{display:none!important}
 
@@ -23707,7 +23715,15 @@ $('#exStart').onclick = async () => {
 };
 
 /* ---------- Giao diện điện thoại ---------- */
-const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
+const isTouch = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1 || /iPad|iPhone|Android/i.test(navigator.userAgent);
+function setMobClass() {
+  const w = Math.min(window.innerWidth, document.documentElement.clientWidth || 1e9);
+  const on = w <= 760 || (isTouch() && w <= 1100);
+  document.documentElement.classList.toggle('mob', on);
+  return on;
+}
+setMobClass();
+const isMobile = () => document.documentElement.classList.contains('mob');
 function mobSheet(tab) {
   const L = $('#left');
   if (!tab || (L.classList.contains('mopen') && L.dataset.mtab === tab)) { L.classList.remove('mopen'); L.dataset.mtab = ''; }
@@ -23738,7 +23754,8 @@ function bindMobile() {
   const stop = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
   document.addEventListener('pointerup', stop, true); document.addEventListener('pointercancel', stop, true);
   document.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lp.sx, e.clientY - lp.sy) > 10) stop(); }, true);
-  window.addEventListener('resize', () => { if (!isMobile()) mobSheet(null); });
+  const onRz = () => { const was = isMobile(); setMobClass(); if (!isMobile()) mobSheet(null); if (was !== isMobile() && typeof renderAll === 'function') renderAll(); };
+  window.addEventListener('resize', onRz); window.addEventListener('orientationchange', () => setTimeout(onRz, 250));
 }
 
 /* ---------- Video slideshow ---------- */
