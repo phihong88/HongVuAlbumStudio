@@ -345,6 +345,10 @@ html.mob #mobNav button svg{width:20px;height:20px}
 html.mob .rh{width:26px;height:26px}
 html.mob .rh.nw{left:-34px;top:-34px}html.mob .rh.ne{right:-34px;top:-34px}html.mob .rh.sw{left:-34px;bottom:-34px}html.mob .rh.se{right:-34px;bottom:-34px}
 .rtip{position:fixed;z-index:999;pointer-events:none;background:rgba(20,20,22,.9);color:#fff;font:600 12px/1 system-ui;padding:5px 7px;border-radius:5px}
+.rhi{position:absolute;width:14px;height:14px;border-radius:50%;background:rgba(20,20,22,.55);border:2px solid #fff;z-index:5;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.35);
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7' fill='none' stroke='%2366c8ff' stroke-width='2'/%3E%3Cpath d='M20 3v5h-5' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M20 3v5h-5' fill='none' stroke='%2366c8ff' stroke-width='2'/%3E%3C/svg%3E") 12 12,crosshair}
+.rhi.nw{left:8px;top:8px}.rhi.ne{right:8px;top:8px}.rhi.sw{left:8px;bottom:8px}.rhi.se{right:8px;bottom:8px}
+html.mob .rhi{width:24px;height:24px}
 
 #bVideo{display:none!important}
 
@@ -19810,7 +19814,7 @@ module.exports = ZStream;
  * dựng trang 300 DPI bằng canvas, xuất JPG / PDF / PSD, kích hoạt key ký số + máy chủ Google. */
 (function () {
   'use strict';
-  const VERSION = '1.8.2-web';
+  const VERSION = '1.8.3-web';
   const DPI = 300, PXMM = DPI / 25.4, px = (mm) => Math.round((mm / 25.4) * DPI);
   const KEY_SERVER = "https://script.google.com/macros/s/AKfycbzshebRX21vObW4hmrl4hlKm99FCSpi_Fpf5Kr_NoyipedkzaxI6qWdY6RZUMrZ75Ey/exec";
   const LIC_PUB_JWK = {"kty":"EC","x":"wK42gYywaK06RmbkxfoJ6Sqohe0D6Uz-7OGZQeAqab4","y":"5IL0sSFf_Al_R6mSULD3eE0MwvvnoqSzn2t2e1cNbLo","crv":"P-256"};
@@ -20221,6 +20225,33 @@ module.exports = ZStream;
     if (o.fh) x = -x; if (o.fv) y = -y;
     return [x + 0.5, y + 0.5];
   }
+  /* Hình học cắt ảnh trong khung sw×sh, kể cả góc xoay tự do d.ang (độ) của ảnh bên trong khung.
+   * Với góc xoay: cắt vùng bao (Bw×Bh) của khung đã xoay ngược, nên ảnh luôn phủ kín khung. */
+  function cropGeom(ph, d, sw, sh) {
+    const D = odims(ph, d), ang = +((d && d.ang) || 0);
+    const a = (ang * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const Bw = ang ? sw * c + sh * s : sw, Bh = ang ? sw * s + sh * c : sh;
+    const reg = cropRegion(D.w, D.h, Bw, Bh, d && d.zoom, d && d.cx, d && d.cy);
+    return { D, ang, Bw, Bh, reg, k: Bw / reg.width };
+  }
+  /* Dời ảnh theo (dx, dy) điểm ảnh màn hình trong khung → cập nhật d.cx, d.cy (đã chặn mép) */
+  function panCrop(ph, d, sw, sh, dx, dy) {
+    const g = cropGeom(ph, d, sw, sh), a = (-g.ang * Math.PI) / 180;
+    const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+    d.cx = (g.reg.left + g.reg.width / 2 - ux / g.k) / g.D.w; d.cy = (g.reg.top + g.reg.height / 2 - uy / g.k) / g.D.h;
+    const g2 = cropGeom(ph, d, sw, sh);
+    d.cx = (g2.reg.left + g2.reg.width / 2) / g2.D.w; d.cy = (g2.reg.top + g2.reg.height / 2) / g2.D.h;
+  }
+  /* Vẽ ảnh vào khung sw×sh trên ctx (đủ xoay 90°/lật/góc tự do) */
+  function drawInFrame(cx, bmp, ph, d, sw, sh) {
+    const o = orient(d), g = cropGeom(ph, d, sw, sh);
+    cx.save();
+    cx.translate(sw / 2, sh / 2); cx.rotate((g.ang * Math.PI) / 180); cx.scale(g.k, g.k);
+    cx.translate(-(g.reg.left + g.reg.width / 2), -(g.reg.top + g.reg.height / 2));
+    cx.translate(g.D.w / 2, g.D.h / 2); cx.rotate((o.rot * Math.PI) / 180); cx.scale(o.fh ? -1 : 1, o.fv ? -1 : 1);
+    cx.drawImage(bmp, -ph.w / 2, -ph.h / 2, ph.w, ph.h);
+    cx.restore();
+  }
   /* Vẽ ảnh gốc (bitmap/canvas kích thước bw×bh) lên ctx sao cho vùng reg (toạ độ ảnh đã định hướng,
    * đơn vị = pixel ảnh gốc ph.w×ph.h) lấp đầy hình chữ nhật (0,0,sw,sh). */
   function drawOriented(cx, bmp, ph, d, reg, sw, sh) {
@@ -20320,7 +20351,7 @@ module.exports = ZStream;
     return null;
   }
 
-  return { DPI, mmToPx, computeSlotRects, cropRegion, rotPad, orient, odims, unorientPt, drawOriented, zoneRect, spreadRects, shapePath, polyBounds, frameUnder, fadeSvg, fadeCss, luma, bgColorAt, RECT };
+  return { DPI, mmToPx, computeSlotRects, cropRegion, rotPad, cropGeom, panCrop, drawInFrame, orient, odims, unorientPt, drawOriented, zoneRect, spreadRects, shapePath, polyBounds, frameUnder, fadeSvg, fadeCss, luma, bgColorAt, RECT };
 });
 
 </script>
@@ -20970,7 +21001,7 @@ module.exports = ZStream;
       const OD = Shared.odims(ph, s), reg = Shared.cropRegion(OD.w, OD.h, sw, sh, s.zoom, s.cx, s.cy);
       const c = canvas(sw, sh), cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
       if (st.bw) cx.filter = 'grayscale(1)';
-      if (Shared.orient(s).on) Shared.drawOriented(cx, bmp, ph, s, reg, sw, sh);
+      if (Shared.orient(s).on || s.ang) Shared.drawInFrame(cx, bmp, ph, s, sw, sh);
       else { const kx = bmp.width / ph.w, ky = bmp.height / ph.h; cx.drawImage(bmp, reg.left * kx, reg.top * ky, reg.width * kx, reg.height * ky, 0, 0, sw, sh); }
       cx.filter = 'none'; if (o.closeBitmaps) closeB(bmp);
       if (r.shape) { cx.globalCompositeOperation = 'destination-in'; cx.fill(new Path2D(Shared.shapePath(r.shape.polys, r, r.ext, bMm, withBleed, (left - pb) / K, (top - pb) / K, K)), 'evenodd'); }
@@ -22322,21 +22353,23 @@ function extRect(r, bleedMm, useBleed) {
   return { x, y, w, h };
 }
 function applyCrop(img, ph, d, sw, sh) {
-  const D = Shared.odims(ph, d), o = Shared.orient(d);
-  const reg = Shared.cropRegion(D.w, D.h, sw, sh, d.zoom, d.cx, d.cy);
-  const k = sw / reg.width;
-  // tâm ảnh đã định hướng trên khung; ảnh gốc đặt cùng tâm rồi xoay/lật bằng CSS
-  const ccx = (D.w / 2 - reg.left) * k, ccy = (D.h / 2 - reg.top) * k;
+  const o = Shared.orient(d), g = Shared.cropGeom(ph, d, sw, sh), D = g.D, reg = g.reg, k = g.k;
+  // tâm ảnh (đã định hướng) lệch so với tâm vùng cắt, xoay theo góc tự do rồi đặt quanh tâm khung
+  const ox = (D.w / 2 - (reg.left + reg.width / 2)) * k, oy = (D.h / 2 - (reg.top + reg.height / 2)) * k;
+  const a = (g.ang * Math.PI) / 180, px = ox * Math.cos(a) - oy * Math.sin(a), py = ox * Math.sin(a) + oy * Math.cos(a);
+  const ccx = sw / 2 + px, ccy = sh / 2 + py;
   img.style.width = ph.w * k + 'px'; img.style.height = ph.h * k + 'px';
   img.style.left = ccx - (ph.w * k) / 2 + 'px'; img.style.top = ccy - (ph.h * k) / 2 + 'px';
-  img.style.transform = o.on ? `rotate(${o.rot}deg) scale(${o.fh ? -1 : 1},${o.fv ? -1 : 1})` : '';
+  const rt = o.rot + g.ang;
+  img.style.transform = o.on || g.ang ? `rotate(${rt}deg) scale(${o.fh ? -1 : 1},${o.fv ? -1 : 1})` : '';
   return reg;
 }
 // Kéo tay cầm ở góc khung để xoay khung ảnh góc tuỳ ý (Shift: bắt nấc 15°; gần 0/90/180° tự hít thẳng)
-function startRotate(e, sp, i, s) {
+function startRotate(e, sp, i, s, inner) {
   if (e.button !== 0) return;
   e.preventDefault(); e.stopPropagation();
-  const st0 = rectsFor(sp)[i].style || {}, r0 = st0.rot || 0;
+  const st0 = rectsFor(sp)[i].style || {}, d = sp.slots[i], ph = d && pById[d.photoId], img = $('img', s);
+  const r0 = inner ? +(d.ang || 0) : st0.rot || 0, w = s.offsetWidth, h = s.offsetHeight;
   const b = s.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
   const ang = (ev) => (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI;
   const a0 = ang(e);
@@ -22349,15 +22382,19 @@ function startRotate(e, sp, i, s) {
     if (ev.shiftKey) a = Math.round(a / 15) * 15;
     else for (const t of [-180, -90, 0, 90, 180]) if (Math.abs(a - t) < 2) a = t;
     cur = a === -180 ? 180 : a;
-    s.style.transform = cur ? `rotate(${cur}deg)` : '';
-    tip.textContent = `${cur > 0 ? '+' : ''}${cur}°`;
+    if (inner) { d.ang = cur; if (img && ph) applyCrop(img, ph, d, w, h); }
+    else s.style.transform = cur ? `rotate(${cur}deg)` : '';
+    tip.textContent = (inner ? 'Ảnh ' : 'Khung ') + `${cur > 0 ? '+' : ''}${cur}°`;
     tip.style.left = ev.clientX + 16 + 'px'; tip.style.top = ev.clientY + 16 + 'px';
   };
   const up = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     tip.remove();
-    if (cur !== r0) { state.slot = i; setStyle(sp, i, { rot: cur }); }
+    if (cur === r0) return;
+    state.slot = i;
+    if (inner) { d.ang = r0; commit(() => { if (cur) d.ang = cur; else delete d.ang; }); }
+    else setStyle(sp, i, { rot: cur });
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
@@ -22778,8 +22815,6 @@ function fxItems(sp, i) {
     '-',
     { label: 'Mờ dần', sub: [['', 'Không'], ['l', 'Mờ dần sang trái'], ['r', 'Mờ dần sang phải'], ['t', 'Mờ dần lên trên'], ['b', 'Mờ dần xuống dưới'], ['radial', 'Mờ viền tròn (ảnh trong ảnh)']]
       .map(([k, n]) => ({ label: on((st.fade || '') === k) + n, action: () => setStyle(sp, i, { fade: k || 0 }) })) },
-    '-',
-    ...[-6, -3, 0, 3, 6].map((a) => ({ label: on((st.rot || 0) === a) + (a ? `Nghiêng ${a > 0 ? '+' : ''}${a}°` : 'Thẳng'), action: () => setStyle(sp, i, { rot: a }) })),
   ];
 }
 function resetFrames(sp) {
@@ -22996,6 +23031,33 @@ async function replaceFromDisk(sp, i) {
   const got = await importPaths([paths[0]]);
   const ph = got && got[0]; if (ph) placePhoto(sp, i, ph.id);
 }
+/* ---------- Thứ tự lớp (khung nào nằm trên) ----------
+ * Thứ tự vẽ = thứ tự khung trong trang: khung sau nằm đè lên khung trước. */
+function layerMove(sp, i, where) {
+  const R = rectsFor(sp), n = R.length, a = R[i]; if (!a) return;
+  const hit = (b) => b && b !== a && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  let j = i;
+  if (where === 'top') j = n - 1;
+  else if (where === 'bottom') j = 0;
+  else if (where === 'up') { j = R.findIndex((b, k) => k > i && hit(b)); if (j < 0) j = i; }
+  else if (where === 'down') { for (let k = i - 1; k >= 0; k--) if (hit(R[k])) { j = k; break; } }
+  if (j === i) return toast(where === 'up' || where === 'top' ? 'Ảnh này đã nằm trên cùng' : 'Ảnh này đã nằm dưới cùng');
+  commit(() => {
+    ensureFrames(sp);
+    const f = sp.frames.splice(i, 1)[0], d = sp.slots.splice(i, 1)[0];
+    sp.frames.splice(j, 0, f); sp.slots.splice(j, 0, d);
+    state.slot = j; state.fedit = state.fedit === i ? j : null; state.msel.f.clear();
+  });
+}
+const layerItems = (sp, i) => {
+  const n = rectsFor(sp).length;
+  return [
+    { label: 'Đưa lên trên cùng', hint: 'Ctrl+Shift+]', disabled: i === n - 1, action: () => layerMove(sp, i, 'top') },
+    { label: 'Lên một lớp', hint: 'Ctrl+]', disabled: i === n - 1, action: () => layerMove(sp, i, 'up') },
+    { label: 'Xuống một lớp', hint: 'Ctrl+[', disabled: i === 0, action: () => layerMove(sp, i, 'down') },
+    { label: 'Đưa xuống dưới cùng', hint: 'Ctrl+Shift+[', disabled: i === 0, action: () => layerMove(sp, i, 'bottom') },
+  ];
+};
 function slotMenu(e, sp, i) {
   const d = sp.slots[i], has = !!(d && d.photoId);
   const tr = $('#spreadHost .bleedbox > .spread').getBoundingClientRect();
@@ -23007,6 +23069,7 @@ function slotMenu(e, sp, i) {
       { label: 'Màu khối', sub: SWATCHES.map(([n, c]) => ({ label: (cur === c ? '✓ ' : '') + n, hint: c, action: () => setFrame(sp, i, { fill: c }) }))
         .concat(['-', { label: 'Màu tùy chọn…', action: () => pickColor(cur, (c) => setFrame(sp, i, { fill: c })) }]) },
       { label: 'Hình khối', sub: shapeItems(sp, i) },
+      { label: 'Thứ tự lớp', sub: layerItems(sp, i) },
       { label: 'Xóa khối màu', action: () => deleteFrame(sp, i) },
       '-',
       { label: 'Chèn chữ lên khối', sub: pairItems((t, s, c) => insertText(state.sel, mx, my, t, s, c)) },
@@ -23019,11 +23082,22 @@ function slotMenu(e, sp, i) {
       { label: 'Chọn từ thư viện…', disabled: !state.project.photos.length, action: () => openPicker((id) => placePhoto(sp, i, id)) },
       { label: 'Chọn ảnh từ máy…', action: () => replaceFromDisk(sp, i) },
     ] },
+    { label: 'Thứ tự lớp (trên / dưới)', sub: layerItems(sp, i) },
+    { label: 'Xoay khung', sub: [
+      ...[-30, -15, -5, 5, 15, 30, 45, 90].map((a) => { const cur = (rectsFor(sp)[i].style || {}).rot || 0; return { label: (cur === a ? '✓ ' : '') + `${a > 0 ? '+' : '−'}${Math.abs(a)}°`, action: () => setStyle(sp, i, { rot: a }) }; }),
+      { label: 'Thẳng (0°)', disabled: !((rectsFor(sp)[i].style || {}).rot), action: () => setStyle(sp, i, { rot: 0 }) },
+      '-',
+      { label: 'Mẹo: kéo chấm vàng ở góc NGOÀI khung để xoay tùy ý', disabled: true },
+    ] },
     { label: 'Xoay / lật ảnh', disabled: !has, sub: [
       { label: 'Xoay phải 90°', hint: 'R', action: () => orientSlot(sp, i, 'cw') },
       { label: 'Xoay trái 90°', hint: 'Shift+R', action: () => orientSlot(sp, i, 'ccw') },
       { label: (d && d.fh ? '✓ ' : '') + 'Lật ngang (gương)', hint: 'H', action: () => orientSlot(sp, i, 'h') },
       { label: (d && d.fv ? '✓ ' : '') + 'Lật dọc', hint: 'V', action: () => orientSlot(sp, i, 'v') },
+      '-',
+      ...[-15, -5, 5, 15].map((a) => ({ label: `Nghiêng ảnh trong khung ${a > 0 ? '+' : '−'}${Math.abs(a)}°`, action: () => commit(() => { const v = Math.round(((+(d.ang || 0) + a + 540) % 360 - 180) * 2) / 2; if (v) d.ang = v; else delete d.ang; state.slot = i; }) })),
+      { label: 'Ảnh thẳng lại (bỏ góc nghiêng)', disabled: !(d && d.ang), action: () => commit(() => { delete d.ang; }) },
+      { label: 'Mẹo: kéo chấm tròn trắng ở góc TRONG khung để xoay tùy ý', disabled: true },
     ] },
     { label: 'Gỡ ảnh khỏi khung', disabled: !has, action: () => commit(() => { sp.slots[i] = emptySlot(); }) },
     { label: 'Xóa khung', action: () => deleteFrame(sp, i) },
@@ -23164,9 +23238,7 @@ function wireSlot(s, i, sp, w, h) {
       if (ev.pointerId !== pid || PINCH.active) return;
       if (!started) { pushUndo(); started = true; }
       const dx = ev.clientX - lx, dy = ev.clientY - ly; lx = ev.clientX; ly = ev.clientY;
-      const D = Shared.odims(ph, d), r0 = Shared.cropRegion(D.w, D.h, w, h, d.zoom, d.cx, d.cy), k = w / r0.width;
-      d.cx = (r0.left + r0.width / 2 - dx / k) / D.w; d.cy = (r0.top + r0.height / 2 - dy / k) / D.h;
-      storeCenter(d, ph, applyCrop(img, ph, d, w, h));
+      Shared.panCrop(ph, d, w, h, dx, dy); applyCrop(img, ph, d, w, h);
     };
     const up = () => { s.removeEventListener('pointermove', mv); s.removeEventListener('pointerup', up); if (started) { renderStrip(); updateInfo(); } };
     s.addEventListener('pointermove', mv); s.addEventListener('pointerup', up);
@@ -23430,7 +23502,10 @@ function addRotHandles(s, sp, i, r) {
   $$('.rh', s).forEach((h) => h.remove()); s.classList.remove('rsel');
   if (r.fill || state.slot !== i || state.tsel != null || mselCount()) return;
   s.classList.add('rsel');
-  ['nw', 'ne', 'sw', 'se'].forEach((c) => { const hd = el('div', 'rh ' + c); hd.title = 'Kéo để xoay khung ảnh (giữ Shift: từng nấc 15°)'; hd.addEventListener('pointerdown', (e) => startRotate(e, sp, i, s)); s.appendChild(hd); });
+  ['nw', 'ne', 'sw', 'se'].forEach((c) => { const hd = el('div', 'rh ' + c); hd.title = 'Kéo để xoay CẢ KHUNG ảnh (giữ Shift: từng nấc 15°)'; hd.addEventListener('pointerdown', (e) => startRotate(e, sp, i, s)); s.appendChild(hd); });
+  const d = sp.slots[i];
+  if (d && d.photoId && pById[d.photoId] && s.offsetWidth > 70 && s.offsetHeight > 70)
+    ['nw', 'ne', 'sw', 'se'].forEach((c) => { const hd = el('div', 'rhi ' + c); hd.title = 'Kéo để xoay ẢNH bên trong khung (khung giữ nguyên · Shift: từng nấc 15°)'; hd.addEventListener('pointerdown', (e) => startRotate(e, sp, i, s, true)); s.appendChild(hd); });
 }
 function markSel() {
   $$('#spreadHost .slot').forEach((s) => { s.classList.toggle('sel', +s.dataset.i === state.slot); if (s._rot) s._rot(); });
@@ -23482,8 +23557,8 @@ function updateInfo() {
   const d = state.slot != null && sp.slots[state.slot], ph = d && pById[d.photoId];
   if (ph) {
     const r = rectsFor(sp)[state.slot];
-    const D = Shared.odims(ph, d), reg = Shared.cropRegion(D.w, D.h, r.w, r.h, d.zoom, d.cx, d.cy);
-    const dpi = Math.round(reg.width / (r.w / 25.4));
+    const g = Shared.cropGeom(ph, d, r.w, r.h);
+    const dpi = Math.round(g.reg.width / (g.Bw / 25.4));
     const sp2 = document.createElement('span'); if (dpi < 150) sp2.className = 'warn';
     sp2.textContent = `${dpi} DPI hiệu dụng${dpi < 150 ? ' — thấp, nên đổi ảnh/giảm zoom' : ''}`;
     i.append(` · ${ph.name} · `, sp2);
@@ -23669,6 +23744,11 @@ function bindUI() {
       else if (mselCount()) { clearMsel(); renderStage(); }
       else if (!$('#picker').hidden) $('#picker').hidden = true;
       else if (state.fedit != null || state.tsel != null) { state.fedit = null; state.tsel = null; renderStage(); }
+    }
+    else if ((e.ctrlKey || e.metaKey) && (e.code === 'BracketRight' || e.code === 'BracketLeft') && state.slot != null && state.tsel == null && curSpread()) {
+      e.preventDefault();
+      const up = e.code === 'BracketRight';
+      layerMove(curSpread(), state.slot, e.shiftKey ? (up ? 'top' : 'bottom') : (up ? 'up' : 'down'));
     }
     else if (!e.ctrlKey && !e.altKey && !e.metaKey && /^[rhv]$/i.test(e.key) && state.slot != null && state.tsel == null && state.fedit == null && !mselCount() && curSpread()) {
       const k = e.key.toLowerCase(); e.preventDefault();
@@ -23910,9 +23990,7 @@ function bindPinch() {
       const sEl = $(`#spreadHost .slot[data-i="${g.i}"]`), img = sEl && $('img', sEl); if (!img) return;
       const d = g.d, ph = g.ph, w = sEl.offsetWidth, h = sEl.offsetHeight;
       d.zoom = clamp(g.z0 * f, 1, 6);
-      const D = Shared.odims(ph, d), r0 = Shared.cropRegion(D.w, D.h, w, h, d.zoom, d.cx, d.cy), k = w / r0.width;
-      d.cx = (r0.left + r0.width / 2 - (m[0] - g.m[0]) / k) / D.w; d.cy = (r0.top + r0.height / 2 - (m[1] - g.m[1]) / k) / D.h;
-      storeCenter(d, ph, applyCrop(img, ph, d, w, h));
+      Shared.panCrop(ph, d, w, h, m[0] - g.m[0], m[1] - g.m[1]); applyCrop(img, ph, d, w, h);
       $('#zoom').value = d.zoom;
     } else {
       const nv = clamp(g.v0 * f, 1, 8);
