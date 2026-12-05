@@ -350,6 +350,24 @@ html.mob .rh.nw{left:-34px;top:-34px}html.mob .rh.ne{right:-34px;top:-34px}html.
 .rhi.nw{left:8px;top:8px}.rhi.ne{right:8px;top:8px}.rhi.sw{left:8px;bottom:8px}.rhi.se{right:8px;bottom:8px}
 html.mob .rhi{width:24px;height:24px}
 
+/* khung chữ: tay nắm cạnh trái/phải để giãn độ rộng (chữ tự xuống dòng) */
+.typo .tb .rw{fill:#fff;stroke:var(--gold);stroke-width:1.2px;vector-effect:non-scaling-stroke;opacity:0;cursor:ew-resize}
+.typo .tb:hover .rw,.typo .tb.sel .rw{opacity:1}
+#typoEdit .teRow2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#typoEdit .teRow2[hidden]{display:none}
+#typoEdit .teRow2 input{font-size:11px;letter-spacing:.06em}
+.teUnder{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border-top:1px solid var(--ln);padding-top:8px}
+#typoEdit .teUnder .teChk{display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer;white-space:nowrap}
+#typoEdit .teUnder .teChk input{width:15px;height:15px;padding:0;flex:none;accent-color:var(--gold)}
+.teUnder select{background:var(--p2);border:1px solid var(--ln);border-radius:5px;padding:4px 6px;color:inherit;font-size:12px}
+#typoEdit .teUnder .teRng{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut,#aaa);white-space:nowrap;flex:1}
+#typoEdit .teUnder .teRng input{width:auto;flex:1;min-width:70px;padding:0;border:0;background:none;accent-color:var(--gold)}
+#typoEdit .teUnder select{flex:1;min-width:0}
+.teUnder.off select,.teUnder.off .teRng{opacity:.4;pointer-events:none}
+.teUnder button{font-size:11.5px;padding:4px 8px}
+html.mob .typo .tb .rw{opacity:1}
+html.mob #typoEdit{width:calc(100vw - 16px)}
+
 #bVideo{display:none!important}
 
 </style>
@@ -494,6 +512,10 @@ html.mob .rhi{width:24px;height:24px}
   <div class="teHead"><span>Sửa chữ</span><button id="teX" title="Đóng, không lưu (Esc)">✕</button></div>
   <input id="teTitle" spellcheck="false" placeholder="Tiêu đề">
   <input id="teSub" spellcheck="false" placeholder="Phụ đề">
+  <div class="teRow2" id="teExtra" hidden>
+    <input id="teTop" spellcheck="false" placeholder="Dòng trên · tên trường (VD: THPT Phan Đình Phùng)">
+    <input id="teBy" spellcheck="false" placeholder="Dòng nhỏ · ký tên / niên khoá (VD: Class of [NĂM])">
+  </div>
   <div class="teBar">
     <div class="seg">
       <button data-al="left" title="Căn trái"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="3" width="14" height="1.6" rx=".8"/><rect x="1" y="7" width="9" height="1.6" rx=".8"/><rect x="1" y="11" width="12" height="1.6" rx=".8"/></svg></button><button data-al="center" title="Căn giữa"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="3" width="14" height="1.6" rx=".8"/><rect x="3.5" y="7" width="9" height="1.6" rx=".8"/><rect x="2" y="11" width="12" height="1.6" rx=".8"/></svg></button><button data-al="right" title="Căn phải"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="3" width="14" height="1.6" rx=".8"/><rect x="6" y="7" width="9" height="1.6" rx=".8"/><rect x="3" y="11" width="12" height="1.6" rx=".8"/></svg></button>
@@ -502,6 +524,16 @@ html.mob .rhi{width:24px;height:24px}
     <select id="teFont" title="Phông chữ"></select>
   </div>
   <div class="teLooks" id="teLooks"></div>
+  <div class="teUnder">
+    <label class="teChk" title="Chữ chìm sau người / vật thể phía trước, như Blend If · Underlying Layer trong Photoshop"><input type="checkbox" id="teU"> Ẩn chữ sau chủ thể</label>
+    <select id="teUm" title="Chữ bị che ở vùng ảnh nào">
+      <option value="l">Che chỗ ảnh SÁNG (da, áo trắng…)</option>
+      <option value="d">Che chỗ ảnh TỐI (tóc, áo đen…)</option>
+    </select>
+    <label class="teRng">Ngưỡng <input type="range" id="teUv" min="0" max="255" step="1"></label>
+    <label class="teRng">Độ mềm <input type="range" id="teUs" min="2" max="90" step="1"></label>
+    <button id="teWrapOff" title="Bỏ khung giãn: chữ tự co về một khối như cũ" hidden>↔ Bỏ khung giãn</button>
+  </div>
   <div class="teBar">
     <span class="teLbl">Màu chữ</span>
     <div class="cols">
@@ -21164,7 +21196,10 @@ module.exports = ZStream;
     { k: 'ghost', name: 'Chữ nền mờ' }, { k: 'outline', name: 'Chữ viền rỗng' }, { k: 'shadow3d', name: 'Chữ nổi 3D' },
     { k: 'band', name: 'Dải màu' }, { k: 'frame', name: 'Khung viền đôi' }, { k: 'monogram', name: 'Monogram' },
     { k: 'name', name: 'Tên nhân vật (chữ ký)' },
+    { k: 'grad', name: 'Kỷ yếu · mũ cử nhân bên trái' }, { k: 'gradStack', name: 'Kỷ yếu · mũ cử nhân ở giữa' },
+    { k: 'gradLine', name: 'Kỷ yếu · vạch dọc + mũ' },
   ];
+  const isGrad = (l) => l === 'grad' || l === 'gradStack' || l === 'gradLine';
   // Font không đủ dấu tiếng Việt → font thay thế cùng tinh thần
   const FALLBACK = { cinzel: 'playfair' };
 
@@ -21449,6 +21484,105 @@ module.exports = ZStream;
     return best.lines;
   }
 
+  // Ngắt dòng theo độ rộng (mm): giữ xuống dòng thủ công, dồn từ cho đến khi chạm mép
+  function wrapLines(fk, text, sizeMm, track, maxW) {
+    const out = [];
+    String(text).split(/\n/).forEach((para) => {
+      const w = para.split(/\s+/).filter(Boolean);
+      if (!w.length) return;
+      let cur = w[0];
+      for (let i = 1; i < w.length; i++) {
+        const tryL = cur + ' ' + w[i], sh = shapeLine(fk, tryL, sizeMm, track);
+        if (sh.ink.x2 - sh.ink.x1 <= maxW) cur = tryL; else { out.push(cur); cur = w[i]; }
+      }
+      out.push(cur);
+    });
+    return out.length ? out : [String(text)];
+  }
+
+  /* ---------------- Mũ cử nhân (biểu tượng vector, hộp 100 × 74) ---------------- */
+  function capPath(w) {
+    const s = w / 100, f = (v) => Math.round(v * s * 1000) / 1000;
+    const P = (pts) => 'M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'Z';
+    const board = P([[50, 0], [100, 21], [50, 42], [0, 21]]);
+    const body = P([[21, 31], [50, 47], [79, 31], [79, 52], [72, 57], [62, 60.5], [50, 62], [38, 60.5], [28, 57], [21, 52]]);
+    const cord = P([[50, 19.5], [88.5, 26.5], [88.5, 58], [86.5, 58], [86.5, 28.3], [50, 22.5]]);
+    // núm tua: hình giọt nước
+    const k0 = [87.5, 57], tas = P([[k0[0] - 3.4, k0[1]], [k0[0] + 3.4, k0[1]], [k0[0] + 4.6, k0[1] + 13], [k0[0] - 4.6, k0[1] + 13]]);
+    return { d: board + body + cord + tas, w, h: 74 * s };
+  }
+
+  /* Khối tên kỷ yếu có mũ cử nhân.
+   * grad      : cột trái (mũ · tên trường · lời chúc · ký tên) căn giữa, tên lớn xếp dòng bên phải (như mẫu thiệp tốt nghiệp)
+   * gradStack : mũ trên cùng, tên lớn ở giữa, vạch mảnh, lời chúc, tên trường, ký tên
+   * gradLine  : tên lớn bên trái, vạch dọc mảnh, cột phải căn trái (mũ nhỏ, trường, lời chúc, ký tên) */
+  function composeGrad(o) {
+    const { look, tf, tTrack, tfx, lines, tSize, sSize, k, ink, align } = o;
+    const S = o.sub || '', top = o.top || '', by = o.by || '';
+    const fS = pickFont('montserratMedium', S + top + by), fT = pickFont('montserrat', top), fB = pickFont('montserrat', by);
+    const up = (x) => x.toLocaleUpperCase('vi');
+    // tên
+    const nm = lines.map((t, i) => ({ sh: shapeLine(tf, t, tSize, tTrack, ink.title, tfx), i }));
+    const lead = tSize * 0.22;
+    let nW = 0, nH = 0; nm.forEach((r, i) => { r.w = r.sh.ink.x2 - r.sh.ink.x1; r.h = r.sh.ink.y2 - r.sh.ink.y1; nW = Math.max(nW, r.w); nH += r.h + (i ? lead : 0); });
+    // cột chữ nhỏ
+    const sub = S ? shapeLine(fS, up(S), sSize * 1.32, 0.06, ink.title) : null;
+    const tp = top ? shapeLine(fT, up(top), sSize * 0.88, 0.08, ink.sub) : null;
+    const bb = by ? shapeLine(fB, up(by), sSize * 0.62, 0.12, ink.sub) : null;
+    const rows = [];
+    const capW = look === 'gradLine' ? Math.max(tSize * 0.75, 9 * k) : look === 'gradStack' ? Math.max(tSize * 1.05, 12 * k) : Math.max(tSize * 1.05, 11 * k);
+    const cap = capPath(capW);
+    const items = [];
+    const lineRow = (sh, gap) => sh && rows.push({ sh, w: sh.ink.x2 - sh.ink.x1, h: sh.ink.y2 - sh.ink.y1, gap });
+    if (look === 'gradStack') {
+      // dọc, căn giữa
+      let y = 0, W = Math.max(nW, cap.w);
+      const col = [];
+      col.push({ cap: true, w: cap.w, h: cap.h, gap: 0 });
+      nm.forEach((r, i) => col.push({ sh: r.sh, w: r.w, h: r.h, gap: i ? lead : tSize * 0.32, t: 1 }));
+      if (sub || tp || bb) col.push({ rule: true, w: Math.min(nW * 0.35, 26 * k), h: 0.22 * Math.max(0.8, k), gap: tSize * 0.32 });
+      if (sub) col.push({ sh: sub, w: sub.ink.x2 - sub.ink.x1, h: sub.ink.y2 - sub.ink.y1, gap: tSize * 0.26 });
+      if (tp) col.push({ sh: tp, w: tp.ink.x2 - tp.ink.x1, h: tp.ink.y2 - tp.ink.y1, gap: sSize * 0.75 });
+      if (bb) col.push({ sh: bb, w: bb.ink.x2 - bb.ink.x1, h: bb.ink.y2 - bb.ink.y1, gap: sSize * 0.7 });
+      col.forEach((r) => { W = Math.max(W, r.w); });
+      col.forEach((r, i) => {
+        y += i ? r.gap : 0;
+        const x = align === 'left' ? 0 : align === 'right' ? W - r.w : (W - r.w) / 2;
+        if (r.cap) items.push({ t: 'p', d: cap.d, x, y, fill: ink.title, ro: 's' });
+        else if (r.rule) items.push({ t: 'r', x, y, w: r.w, h: r.h, fill: ink.sub });
+        else items.push({ t: 'p', d: r.sh.d, x: x - r.sh.ink.x1, y: y - r.sh.ink.y1, fill: r.sh.fill, sk: r.sh.sk, sw: r.sh.sw, ro: r.t ? 't' : 's', li: r.t ? 0 : undefined });
+        y += r.h;
+      });
+      return { items, w: W, h: y };
+    }
+    // cột chữ nhỏ (grad: căn giữa cột; gradLine: căn trái)
+    rows.push({ cap: true, w: cap.w, h: cap.h, gap: 0 });
+    lineRow(tp, tSize * 0.2); lineRow(sub, sSize * 0.55); lineRow(bb, sSize * 0.45);
+    let cW = 0, cH = 0; rows.forEach((r, i) => { cW = Math.max(cW, r.w); cH += r.h + (i ? r.gap : 0); });
+    const gap = look === 'gradLine' ? tSize * 0.42 : tSize * 0.38, ruleW = 0.22 * Math.max(0.8, k);
+    const H = Math.max(nH, cH);
+    const nameLeft = look === 'gradLine';
+    const colX = nameLeft ? nW + gap * 2 + ruleW : 0, nameX = nameLeft ? 0 : cW + gap;
+    // tên: căn dòng theo kiểu (grad: căn trái sát cột; gradLine: căn phải sát vạch)
+    let y = (H - nH) / 2;
+    nm.forEach((r, i) => {
+      y += i ? lead : 0;
+      const x = nameX + (nameLeft ? nW - r.w : 0);
+      items.push({ t: 'p', d: r.sh.d, x: x - r.sh.ink.x1, y: y - r.sh.ink.y1, fill: r.sh.fill, sk: r.sh.sk, sw: r.sh.sw, ro: 't', li: i, lw: r.w, lh: r.h });
+      y += r.h;
+    });
+    y = (H - cH) / 2;
+    rows.forEach((r, i) => {
+      y += i ? r.gap : 0;
+      const x = colX + (nameLeft ? 0 : (cW - r.w) / 2);
+      if (r.cap) items.push({ t: 'p', d: cap.d, x, y, fill: ink.title, ro: 's' });
+      else items.push({ t: 'p', d: r.sh.d, x: x - r.sh.ink.x1, y: y - r.sh.ink.y1, fill: r.sh.fill, ro: 's' });
+      y += r.h;
+    });
+    if (nameLeft) items.push({ t: 'r', x: nW + gap, y: H * 0.06, w: ruleW, h: H * 0.88, fill: ink.sub });
+    return { items, w: nameLeft ? colX + cW : nameX + nW, h: H };
+  }
+
   /* ---------------- Dựng khối chữ: tiêu đề + (đường chỉ) + phụ đề ---------------- */
   // Kết quả có toạ độ tương đối với góc trên-trái của khối (mm)
   function composeBlock(o) {
@@ -21629,7 +21763,7 @@ module.exports = ZStream;
     /* Tự chọn 1 dòng hay 2 dòng: tìm cỡ lớn nhất vừa khung cho từng cách, rồi mới so.
      * Chỉ ngắt dòng khi chữ to hơn hẳn (≥ 1,35 lần) VÀ mỗi dòng tiêu đề không ngắn hơn dòng phụ;
      * tiêu đề ngắn (≤ 3 từ, ≤ 16 ký tự) luôn ưu tiên một dòng nếu vừa ở cỡ ≥ cỡ nhỏ nhất. */
-    const auto = !o.force && !(look === 'poster' && !script);
+    const auto = !o.force && !o.wrap && !(look === 'poster' && !script) && !isGrad(look);
     if (auto) {
       const one = fitWith({ ...o, force: null }, 0), two = fitWith({ ...o, force: null }, 1);
       if (!two) return one; if (!one) return two;
@@ -21653,6 +21787,7 @@ module.exports = ZStream;
     if (look === 'poster' && !(o.font && SCRIPT.has(o.font))) tv = { ...tv, font: SCRIPT.has(tv.font) ? 'playfair' : tv.font, case: 'upper', track: 0.03 };
     if ((look === 'outline' || look === 'shadow3d') && !o.font && SCRIPT.has(tv.font)) tv = { font: look === 'outline' ? 'montserratSemiBold' : 'playfairBold', case: 'upper', track: look === 'outline' ? 0.14 : 0.06 };
     if (look === 'outline' && !SCRIPT.has(tv.font)) tv = { ...tv, case: 'upper' };
+    if (isGrad(look)) tv = { font: o.font || 'cinzel', case: o.font && SCRIPT.has(o.font) ? 'title' : 'upper', track: o.font && SCRIPT.has(o.font) ? 0 : 0.02 };
     const fmt = o.fmt || {};
     const base = pickFont(tv.font, title);
     const tvar = variant(base, fmt.bold, fmt.italic);
@@ -21661,26 +21796,41 @@ module.exports = ZStream;
     const T = applyCase(title, script ? 'title' : tv.case);
     const S = sub ? applyCase(sub, 'upper') : '';
     const opt = script ? (OPT[base] || 1.3) : 1;
-    const big = look === 'poster' || look === 'overlap' || look === 'name';
+    const big = look === 'poster' || look === 'overlap' || look === 'name' || isGrad(look);
     const range = big ? (role === 'hero' ? [96, 36] : [80, 30]) : role === 'hero' ? [72, 24] : [58, 20];
     const subR = role === 'hero' ? [18, 11] : [16, 10];
     const tvx = { fk, track: script ? 0 : (tv.track || 0), fx: tvar };
     const ctx = { k, ink, align, title: T, look, top: o.top || '' };
     const tries = o.force && o.force.pt ? [o.force.pt] : [];
     if (!tries.length) for (let pt = range[0]; pt >= range[1] - 0.01; pt -= 0.5) tries.push(pt);
+    if (isGrad(look)) {
+      for (const pt of tries) {
+        const tSize = pt * PT * k * opt;
+        const sPt = Math.max(subR[1], Math.min(subR[0], Math.round(Math.min(pt, 60) * 0.3 * 2) / 2)), sSize = sPt * PT * k;
+        const words = T.split(/\s+/).filter(Boolean);
+        let lines = o.wrap ? wrapLines(fk, T, tSize, tvx.track, o.wrap) : T.includes('\n') ? T.split('\n') : words.length <= (look === 'gradStack' ? 2 : 3) ? words : splitBalanced(fk, T, tSize, tvx.track) || [T];
+        if (look === 'gradStack' && !o.wrap && words.length <= 3 && words.join(' ').length <= 14) lines = [words.join(' ')];
+        const b = composeGrad({ look, tf: fk, tTrack: tvx.track, tfx: tvar, lines, tSize, sSize, k, ink, align, sub: S, top: o.top || '', by: o.by || '' });
+        if (o.force || (b.w <= maxW && b.h <= maxH)) { b.fmt = { align, bold: tvar.bold, italic: tvar.italic, pt, split: 0, look, font: o.font || '' }; return b; }
+      }
+      return null;
+    }
     for (const pt of tries) {
       const tSize = pt * PT * k * opt;
       const sPt = Math.max(subR[1], Math.min(subR[0], Math.round(Math.min(pt, 60) * 0.3 * 2) / 2));
       const sSize = sPt * PT * k;
       let options = [[T]];
-      if (look === 'poster' && !script) options = [posterLines(T), [T]];
+      if (o.wrap) options = [wrapLines(fk, T, tSize, tvx.track, o.wrap)];
+      else if (T.includes('\n')) options = [T.split('\n')];
+      else if (look === 'poster' && !script) options = [posterLines(T), [T]];
       else { const sp = splitBalanced(fk, T, tSize, tvx.track); if (sp) options.push(sp); }
-      if (o.force && o.force.split != null) options = [options[Math.min(options.length - 1, o.force.split)]];
+      if (!o.wrap && o.force && o.force.split != null) options = [options[Math.min(options.length - 1, o.force.split)]];
       for (let oi = 0; oi < options.length; oi++) {
         if (only != null && options.length > 1 && oi !== only) continue;
         if (only === 1 && options.length < 2) break;
         const lines = options[oi];
-        for (const subLines of S ? [[S], splitBalanced(pickFont(st.sub.font, S), S, sSize, st.sub.track) || [S]] : [[]]) {
+        const subOpts = !S ? [[]] : o.wrap ? [wrapLines(pickFont(st.sub.font, S), S, sSize, st.sub.track, o.wrap)] : [[S], splitBalanced(pickFont(st.sub.font, S), S, sSize, st.sub.track) || [S]];
+        for (const subLines of subOpts) {
           const lead = look === 'poster' ? 0.16 : null;
           let b = composeBlock({ st, tv: tvx, titleLines: lines, sub: subLines.length ? subLines : null, tSize, sSize, k, ink, align, fmt, lead });
           b = decorate(b, look, { ...ctx, tSize, sSize });
@@ -21982,13 +22132,27 @@ module.exports = ZStream;
     const role = t.big ? 'hero' : 'quiet';
     const lightInk = st.light || { title: INK, sub: SOFT }, darkInk = st.dark || { title: IVORY, sub: IVORY };
     const force = t.pt ? { pt: t.pt, split: t.split } : null;
-    const args = { st, tv, title: title || sub, sub: title ? sub : '', role, k, align: t.align || st.align, fmt: { bold: t.bold, italic: t.italic }, maxW: 2 * W * 0.95, maxH: H * 0.95, look: t.look, font: t.font, force, top: t.top != null ? t.top : t.look === 'name' ? ((project.hero && project.hero.top) || 'Congratulations') : '' };
+    const sc0 = Math.min(4, Math.max(0.3, t.scale || 1));
+    // khung chữ kéo giãn: độ rộng (mm trên trang) → độ rộng nội dung trước khi phóng
+    const wrap = t.wrapW && !t.vert ? Math.max(5, t.wrapW / sc0) : 0;
+    const args = { st, tv, title: title || sub, sub: title ? sub : '', role, k, align: t.align || (isGrad(t.look) ? 'center' : st.align), fmt: { bold: t.bold, italic: t.italic }, maxW: 2 * W * 0.95, maxH: H * 0.95, look: t.look, font: t.font, force: wrap && !force ? { pt: 40, split: 0 } : force, wrap,
+      top: String(t.top != null ? t.top : t.look === 'name' ? ((project.hero && project.hero.top) || 'Congratulations') : '').replace(/\[NĂM\]/g, year),
+      by: String(t.by || '').replace(/\[NĂM\]/g, year) };
     const userInk = inkFor(t.color);
     let b = fitBlock({ ...args, ink: userInk || lightInk });
     if (!b) return null;
-    const sc = Math.min(4, Math.max(0.3, t.scale || 1));
+    const sc = sc0;
     const vert = !!t.vert;
-    const bw = (vert ? b.h : b.w) * sc, bh = (vert ? b.w : b.h) * sc;
+    let bw = (vert ? b.h : b.w) * sc, bh = (vert ? b.w : b.h) * sc;
+    // khung rộng hơn nội dung: dời nội dung theo căn lề (giữa vẫn ở giữa khung)
+    const boxShift = (bb) => {
+      if (!wrap) return;
+      const al = args.align, free = Math.max(0, t.wrapW - bb.w * sc);
+      const off = (al === 'center' ? free / 2 : al === 'right' ? free : 0) / sc;
+      if (off) bb.items = bb.items.map((x) => (x.t === 'c' ? { ...x, cx: x.cx + off } : { ...x, x: x.x + off }));
+      bb.boxW = Math.max(t.wrapW, bb.w * sc);
+    };
+    boxShift(b); if (b.boxW) bw = b.boxW;
     // nền dưới chữ: ảnh tối / khối màu tối / nền trang tối → đổi sang màu chữ sáng
     const cx = t.x + bw / 2, cy = t.y + bh / 2;
     if (!userInk) {
@@ -22007,11 +22171,12 @@ module.exports = ZStream;
         break;
       }
       if (dark == null) dark = darkBgAt(project, sp, raw, cx, cy, pById);
-      if (dark) b = fitBlock({ ...args, ink: darkInk, force: { pt: b.fmt.pt, split: b.fmt.split } }) || b;
+      if (dark) { const b2 = fitBlock({ ...args, ink: darkInk, force: { pt: b.fmt.pt, split: b.fmt.split } }); if (b2) { boxShift(b2); b = b2; } }
     }
     return {
       items: b.items, w: b.w, h: b.h, x: t.x, y: vert ? t.y + bh : t.y, rot: vert, s: sc, title, sub, manual: true, id: t.id,
-      fmt: { ...b.fmt, color: t.color || null, vert },
+      fmt: { ...b.fmt, color: t.color || null, vert, top: t.top, by: t.by, wrapW: t.wrapW || 0 },
+      under: t.under && t.under.on ? t.under : null,
       bbox: { x: t.x, y: t.y, w: bw, h: bh },
     };
   }
@@ -22470,6 +22635,7 @@ function typoOps(sp, key) {
     return {
       getScale: () => (sp.typo && sp.typo.scale) || 1,
       setScale: via('setScale'), move: via('move'), setText: via('setText'), setLive: via('setLive'), setFmt: via('setFmt'), cycleStyle: via('cycleStyle'),
+      setWrap: via('setWrap'), setUnder: via('setUnder'), get: () => { const m = M(); return m ? m.get() : null; },
       remove: () => { sp.typo = { ...(sp.typo || {}), off: true, pinned: true }; },
       pinnedKey: () => M() && pinned,
     };
@@ -22479,6 +22645,10 @@ function typoOps(sp, key) {
     getScale: () => (t() && t().scale) || 1,
     setScale: (v) => { const x = t(); if (x) x.scale = clampS(v); },
     move: (dx, dy) => { const x = t(); if (x) { x.x += dx; x.y += dy; } },
+    // khung chữ giãn: x (mm), độ rộng khung (mm); ghim cỡ chữ hiện tại để chữ chỉ xuống dòng, không đổi cỡ
+    setWrap: (nx, w, pt) => { const x = t(); if (!x) return; if (!x.pt && pt) { x.pt = pt; x.split = 0; } x.x = nx; if (w) x.wrapW = Math.round(w * 100) / 100; else delete x.wrapW; },
+    setUnder: (u) => { const x = t(); if (!x) return; if (u) x.under = u; else delete x.under; },
+    get: () => t(),
     setText: (title, sub) => {
       if (!title && !sub) { sp.texts = (sp.texts || []).filter((x) => x.id !== key); return; }
       const x = t(); if (x) { x.title = title; x.sub = sub; }
@@ -22490,15 +22660,72 @@ function typoOps(sp, key) {
     cycleStyle: () => { const x = t(); if (x) { x.v = (x.v || 0) + 1; delete x.pt; delete x.split; } },
   };
 }
+/* ---------- Chữ ẩn sau chủ thể (như Blend If · Underlying Layer của Photoshop) ----------
+ * Dựng sẵn ảnh trang (không có chữ) ở độ phân giải vừa phải, đo độ sáng lớp ảnh bên dưới từng điểm của khối chữ
+ * rồi tạo mặt nạ: chỗ ảnh sáng hơn (hoặc tối hơn) ngưỡng thì chữ chìm xuống sau, chuyển mềm theo độ mềm.
+ * Mặt nạ nằm ngay trong SVG của chữ nên màn hình, JPG/PDF/PSD, bản web và video đều giống nhau. */
+const UNDER = new WeakMap();
+const UNDER_DEF = { on: true, m: 'l', v: 165, s: 28 };
+function underKey(sp) { const p = state.project; return JSON.stringify([sp.slots, sp.frames, sp.templateId, sp.bg, p.page, p.marginMm, p.gapMm, p.spineMm, p.paper, p.photos.length]); }
+const loadImgEl = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function underRender(sp) {
+  const key = underKey(sp), c = UNDER.get(sp);
+  if (c && c.key === key) return c.p;
+  const p = state.project, W = p.page.w, pxmm = Math.min(4, 2600 / (2 * W));
+  const photos = {}; p.photos.forEach((x) => (photos[x.id] = x));
+  const imgs = new Map();
+  const prom = HVRaster.render({ project: p, spread: sp, withBleed: false, photos, overlay: null, pxmm, getBitmap: (id) => { if (!imgs.has(id)) imgs.set(id, loadImgEl(photos[id].proxy)); return imgs.get(id); } })
+    .then((r) => { const e = UNDER.get(sp); if (e && e.key === key) { e.canvas = r.canvas; e.pxmm = pxmm; e.masks = new Map(); } return e; })
+    .catch(() => null);
+  UNDER.set(sp, { key, p: prom, canvas: null, pxmm, masks: new Map() });
+  return prom;
+}
+const spreadHasUnder = (idx) => spreadTypo(idx).some(({ el }) => el.under);
+async function ensureUnderAll() { await Promise.all(state.project.spreads.map((sp, i) => (spreadHasUnder(i) ? underRender(sp) : null))); }
+function underMask(sp, tel) {
+  const u = tel.under, e = UNDER.get(sp);
+  if (!e || e.key !== underKey(sp)) { underRender(sp).then((r) => r && scheduleStage()); return null; }
+  if (!e.canvas) return null;
+  const b = tel.bbox, pad = 3, K = e.pxmm;
+  const mk = JSON.stringify([b, u]);
+  if (e.masks.has(mk)) return e.masks.get(mk);
+  const x0 = b.x - pad, y0 = b.y - pad, w = b.w + 2 * pad, h = b.h + 2 * pad;
+  const px = Math.max(0, Math.floor(x0 * K)), py = Math.max(0, Math.floor(y0 * K));
+  const pw = Math.max(1, Math.min(e.canvas.width - px, Math.ceil(w * K))), ph = Math.max(1, Math.min(e.canvas.height - py, Math.ceil(h * K)));
+  const src = e.canvas.getContext('2d').getImageData(px, py, pw, ph), d = src.data;
+  const v = +u.v, sft = Math.max(1, +u.s), lo = v - sft, hi = v + sft;
+  for (let i = 0; i < d.length; i += 4) {
+    const L = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    let t = (L - lo) / (hi - lo); t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t); // 0 = tối, 1 = sáng
+    const a = Math.round(255 * (u.m === 'd' ? t : 1 - t)); // giá trị trắng = hiện chữ
+    d[i] = d[i + 1] = d[i + 2] = a; d[i + 3] = 255;
+  }
+  const c1 = document.createElement('canvas'); c1.width = pw; c1.height = ph; c1.getContext('2d').putImageData(src, 0, 0);
+  const c2 = document.createElement('canvas'); c2.width = pw; c2.height = ph;
+  const x2 = c2.getContext('2d'); x2.fillStyle = '#000'; x2.fillRect(0, 0, pw, ph); x2.filter = `blur(${Math.max(0.6, K * 0.18)}px)`; x2.drawImage(c1, 0, 0);
+  const m = { url: c2.toDataURL('image/png'), x: px / K, y: py / K, w: pw / K, h: ph / K };
+  e.masks.set(mk, m);
+  return m;
+}
+const f3 = (v) => Math.round(v * 1000) / 1000;
+function typoSvg(sp, key, tel) {
+  const g = Typo.toSvg(tel);
+  if (!tel.under) return g;
+  const m = underMask(sp, tel); if (!m) return g;
+  const id = 'hvu' + state.project.spreads.indexOf(sp) + '_' + String(key).replace(/\W/g, '');
+  return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="${f3(m.x)}" y="${f3(m.y)}" width="${f3(m.w)}" height="${f3(m.h)}"><image href="${m.url}" x="${f3(m.x)}" y="${f3(m.y)}" width="${f3(m.w)}" height="${f3(m.h)}" preserveAspectRatio="none"/></mask></defs><g mask="url(#${id})">${g}</g>`;
+}
 function typoLayer(list, sp, interactive) {
   const p = state.project, W = p.page.w, H = p.page.h;
   let inner = '';
   list.forEach(({ key, el: tel }) => {
-    let g = Typo.toSvg(tel);
+    let g = typoSvg(sp, key, tel);
     if (interactive) {
-      const b = tel.bbox, pad = 3, hs = 10 / state.scale; // tay nắm ~10px trên màn hình
+      const b = tel.bbox, pad = 3, hs = (isMobile() ? 18 : 10) / state.scale; // tay nắm ~10px trên màn hình
+      const side = tel.rot ? '' : `<rect class="rw" data-s="l" x="${b.x - pad - hs * 0.3}" y="${b.y + b.h / 2 - hs}" width="${hs * 0.6}" height="${hs * 2}" rx="${hs * 0.3}"/>` +
+        `<rect class="rw" data-s="r" x="${b.x + b.w + pad - hs * 0.3}" y="${b.y + b.h / 2 - hs}" width="${hs * 0.6}" height="${hs * 2}" rx="${hs * 0.3}"/>`;
       g = `<g class="tb${state.tsel === key || state.msel.t.has(key) ? ' sel' : ''}" data-k="${key}"><rect class="hit" x="${b.x - pad}" y="${b.y - pad}" width="${b.w + 2 * pad}" height="${b.h + 2 * pad}" vector-effect="non-scaling-stroke" stroke-width="1"/>${g}` +
-        `<rect class="rz" x="${b.x + b.w + pad - hs / 2}" y="${b.y + b.h + pad - hs / 2}" width="${hs}" height="${hs}"/></g>`;
+        `<rect class="rz" x="${b.x + b.w + pad - hs / 2}" y="${b.y + b.h + pad - hs / 2}" width="${hs}" height="${hs}"/>${side}</g>`;
     }
     inner += g;
   });
@@ -22535,6 +22762,28 @@ function wireTypo(g, tel, sp, key) {
     };
     rz.addEventListener('pointermove', mv); rz.addEventListener('pointerup', up);
   });
+  // Kéo cạnh trái / phải: đổi độ rộng khung chữ → chữ tự xuống dòng, giữ căn lề
+  $$('.rw', g).forEach((h) => h.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    selectTypo(key);
+    const side = h.dataset.s, sx = e.clientX, x0 = b.x, w0 = b.w, pt = tel.fmt && tel.fmt.pt;
+    let started = false;
+    const mv = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dx = (ev.clientX - sx) / state.scale;
+      if (!started) { if (Math.abs(dx) < 0.6) return; pushUndo(); started = true; }
+      const w = Math.max(12, side === 'r' ? w0 + dx : w0 - dx), nx = side === 'r' ? x0 : x0 + w0 - w;
+      typoOps(sp, state.tsel || key).setWrap(nx, w, pt);
+      scheduleStage();
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (started) { renderAll(); }
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }));
   // Lăn chuột trên chữ đang chọn: đổi cỡ chữ
   let lastWheel = 0;
   g.addEventListener('wheel', (e) => {
@@ -22586,12 +22835,19 @@ function wireTypo(g, tel, sp, key) {
     selectTypo(key);
     showMenu(e.clientX, e.clientY, [
       { label: 'Sửa chữ…', action: edit },
-      { label: 'Đổi sang câu mẫu khác', sub: pairItems((t, s, custom) => (custom ? edit() : commit(() => ops.setText(t, s)))) },
+      { label: 'Đổi sang câu mẫu khác', sub: pairItems((t, s, custom, x) => (custom ? edit() : commit(() => { ops.setText(t, s); if (x) ops.setFmt({ look: x.look, top: x.top, by: x.by, font: x.font }); }))) },
       ops.cycleStyle ? { label: 'Đổi kiểu chữ', action: () => commit(ops.cycleStyle) } : null,
       { label: 'Kiểu chữ nghệ thuật', sub: Typo.LOOKS.map((L) => ({ label: (((tel.fmt && tel.fmt.look) || 'classic') === L.k ? '✓ ' : '') + L.name, action: () => commit(() => ops.setFmt({ look: L.k })) })) },
       { label: 'Phông chữ', sub: Typo.FONT_CHOICES.map((F) => ({ label: (((tel.fmt && tel.fmt.font) || '') === F.k ? '✓ ' : '') + F.name, action: () => commit(() => ops.setFmt({ font: F.k || undefined })) })) },
       { label: tel.fmt && tel.fmt.vert ? 'Chữ nằm ngang' : 'Chữ dọc', action: () => commit(() => ops.setFmt({ vert: !(tel.fmt && tel.fmt.vert) })) },
       { label: 'Đặt lại cỡ chữ', disabled: Math.abs(ops.getScale() - 1) < 0.01, action: () => commit(() => ops.setScale(1)) },
+      { label: 'Ẩn chữ sau chủ thể', sub: [
+        { label: (tel.under && tel.under.m !== 'd' ? '✓ ' : '') + 'Che chỗ ảnh SÁNG (da, áo trắng…)', action: () => commit(() => ops.setUnder({ ...UNDER_DEF, ...(tel.under || {}), on: true, m: 'l' })) },
+        { label: (tel.under && tel.under.m === 'd' ? '✓ ' : '') + 'Che chỗ ảnh TỐI (tóc, áo đen…)', action: () => commit(() => ops.setUnder({ ...UNDER_DEF, ...(tel.under || {}), on: true, m: 'd', v: (tel.under && tel.under.v) || 80 })) },
+        { label: 'Tắt (chữ nổi trên ảnh)', disabled: !tel.under, action: () => commit(() => ops.setUnder(null)) },
+        '-', { label: 'Chỉnh ngưỡng / độ mềm…', action: edit },
+      ] },
+      { label: 'Bỏ khung giãn (chữ tự co)', disabled: !(tel.fmt && tel.fmt.wrapW), action: () => commit(() => { const t = ops.get(); if (t) { ops.setWrap(t.x, 0); delete t.pt; delete t.split; } }) },
       '-',
       { label: key === 'auto' ? 'Ẩn chữ' : 'Xóa chữ', action: () => { state.tsel = null; commit(ops.remove); } },
     ]);
@@ -22617,6 +22873,21 @@ function teSync() {
   $$('#teLooks [data-look]').forEach((b) => b.classList.toggle('on', b.dataset.look === lk));
   $('#teFont').value = TE.fmt.font || '';
   $('#teV').classList.toggle('on', !!TE.fmt.vert);
+  const ex = lk === 'name' || /^grad/.test(lk);
+  $('#teExtra').hidden = !ex;
+  const t = TE.ops.get && TE.ops.get(), u = (t && t.under) || null;
+  $('#teU').checked = !!(u && u.on);
+  $('.teUnder').classList.toggle('off', !(u && u.on));
+  const uu = u || UNDER_DEF;
+  $('#teUm').value = uu.m; $('#teUv').value = uu.v; $('#teUs').value = uu.s;
+  $('#teWrapOff').hidden = !(t && t.wrapW);
+}
+function teUnder() {
+  if (!TE) return;
+  const on = $('#teU').checked;
+  TE.ops.setUnder(on ? { on: true, m: $('#teUm').value, v: +$('#teUv').value, s: +$('#teUs').value } : null);
+  $('.teUnder').classList.toggle('off', !on);
+  scheduleStage();
 }
 function openTypoEdit(sp, key, rect) {
   if (TE) closeTypoEdit(true);
@@ -22627,6 +22898,8 @@ function openTypoEdit(sp, key, rect) {
   state.tsel = key;
   const box = $('#typoEdit');
   $('#teTitle').value = tel.title || ''; $('#teSub').value = tel.sub || '';
+  const t0 = TE.ops.get && TE.ops.get();
+  $('#teTop').value = (t0 && t0.top) || ''; $('#teBy').value = (t0 && t0.by) || '';
   box.hidden = false; teSync();
   const bw = box.offsetWidth, bh = box.offsetHeight;
   const top = rect.bottom + 10 + bh < innerHeight - 8 ? rect.bottom + 10 : Math.max(8, rect.top - bh - 10);
@@ -22663,17 +22936,25 @@ function removeSelectedTypo() {
   commit(ops.remove);
 }
 // Danh sách câu mẫu của thể loại album đang làm (dùng cho menu chèn chữ)
+const GRAD_PRESETS = [
+  ['Mũ cử nhân bên trái · tên lớn bên phải', { look: 'grad', title: 'Mai Ka', sub: 'A celebration for', top: 'THPT Phan Đình Phùng', by: 'Class of [NĂM]', big: true }],
+  ['Mũ cử nhân ở giữa · tên xếp dọc', { look: 'gradStack', title: 'Nguyễn Minh Anh', sub: 'Class of [NĂM]', top: 'Trường THPT …', by: 'Graduation day', big: true }],
+  ['Tên lớn · vạch dọc · mũ cử nhân', { look: 'gradLine', title: 'Minh Anh', sub: 'Graduated', top: 'Class of [NĂM]', by: 'Thanh xuân rực rỡ', big: true }],
+  ['Mũ cử nhân · tên chữ ký', { look: 'gradStack', font: 'greatVibes', title: 'Minh Anh', sub: 'Congratulations graduate', top: 'Class of [NĂM]', by: '', big: true }],
+];
 function pairItems(onPick) {
   const G = Typo.genreById(state.project.typo.genre);
   const mk = (list) => list.map(([t, s]) => ({ label: t, hint: s, action: () => onPick(t, s, false) }));
-  return mk(G.pairs).concat(['-',
+  const grad = { label: '🎓 Tên kỷ yếu · mũ cử nhân', sub: GRAD_PRESETS.map(([n, x]) => ({ label: n, action: () => onPick(x.title, x.sub, false, x) })) };
+  return [grad, '-'].concat(mk(G.pairs)).concat(['-',
     '-', { label: 'Chữ tự nhập…', action: () => onPick('', '', true) }]);
 }
-function insertText(idx, cx, cy, title, sub, custom) {
+function insertText(idx, cx, cy, title, sub, custom, extra) {
   const p = state.project, sp = p.spreads[idx]; if (!sp) return;
   const W = p.page.w, H = p.page.h;
   const id = 't' + Math.random().toString(36).slice(2, 9);
   const t = { id, title: custom ? 'Tiêu đề' : title, sub: custom ? 'Phụ đề' : sub, x: 0, y: 0, scale: 1, v: 0 };
+  if (extra) { ['look', 'top', 'by', 'font', 'big', 'align'].forEach((k) => { if (extra[k] != null && extra[k] !== '') t[k] = extra[k]; }); }
   commit(() => {
     if (!p.typo.on) p.typo = { ...p.typo, on: true };
     const m = Typo.layoutManual(p, sp, pById, t);
@@ -23072,7 +23353,7 @@ function slotMenu(e, sp, i) {
       { label: 'Thứ tự lớp', sub: layerItems(sp, i) },
       { label: 'Xóa khối màu', action: () => deleteFrame(sp, i) },
       '-',
-      { label: 'Chèn chữ lên khối', sub: pairItems((t, s, c) => insertText(state.sel, mx, my, t, s, c)) },
+      { label: 'Chèn chữ lên khối', sub: pairItems((t, s, c, x) => insertText(state.sel, mx, my, t, s, c, x)) },
       { label: 'Nền trang', sub: bgMenu(sp) },
     ]);
   }
@@ -23106,7 +23387,7 @@ function slotMenu(e, sp, i) {
     { label: 'Hiệu ứng khung', sub: fxItems(sp, i) },
     { label: 'Nền trang', sub: bgMenu(sp) },
     '-',
-    { label: 'Chèn chữ tại đây', sub: pairItems((t, s, c) => insertText(state.sel, mx, my, t, s, c)) },
+    { label: 'Chèn chữ tại đây', sub: pairItems((t, s, c, x) => insertText(state.sel, mx, my, t, s, c, x)) },
     isCustom(sp) ? { label: 'Đặt lại khung theo mẫu', action: () => resetFrames(sp) } : null,
   ]);
 }
@@ -23120,7 +23401,7 @@ function paperMenu(e) {
   showMenu(e.clientX, e.clientY, [
     { label: 'Thêm khung ảnh tại đây', action: () => addFrameAt(sp, mx, my) },
     { label: 'Thêm khối màu tại đây', action: () => addBlockAt(sp, mx, my) },
-    { label: 'Chèn chữ tại đây', sub: pairItems((t, s, c) => insertText(state.sel, mx, my, t, s, c)) },
+    { label: 'Chèn chữ tại đây', sub: pairItems((t, s, c, x) => insertText(state.sel, mx, my, t, s, c, x)) },
     { label: 'Nền trang', sub: bgMenu(sp) },
     sp.typo && sp.typo.off ? { label: 'Hiện lại chữ tự động', action: () => commit(() => { const t = { ...sp.typo }; delete t.off; if (!t.title && !t.sub) { delete t.title; delete t.sub; } sp.typo = t; }) } : null,
     isCustom(sp) ? '-' : null,
@@ -23608,6 +23889,12 @@ function bindUI() {
   $('#pGenre').onchange = (e) => commit(() => { state.project.typo = { ...state.project.typo, genre: e.target.value }; });
   $('#pTypo').onchange = (e) => commit(() => { state.project.typo = { ...state.project.typo, on: e.target.checked }; state.tsel = null; });
   $('#teTitle').addEventListener('input', teLive); $('#teSub').addEventListener('input', teLive);
+  $('#teTop').addEventListener('input', (e) => { if (TE) { TE.ops.setFmt({ top: e.target.value }); scheduleStage(); } });
+  $('#teBy').addEventListener('input', (e) => { if (TE) { TE.ops.setFmt({ by: e.target.value }); scheduleStage(); } });
+  $('#teU').addEventListener('change', teUnder); $('#teUm').addEventListener('change', teUnder);
+  $('#teUv').addEventListener('input', () => { if ($('#teU').checked) teUnder(); });
+  $('#teUs').addEventListener('input', () => { if ($('#teU').checked) teUnder(); });
+  $('#teWrapOff').onclick = () => { if (!TE) return; const t = TE.ops.get(); if (t) { TE.ops.setWrap(t.x, 0); delete t.pt; delete t.split; } teSync(); scheduleStage(); };
   $('#typoEdit').addEventListener('keydown', teKey);
   $$('#typoEdit [data-al]').forEach((b) => (b.onclick = () => teFmt({ align: b.dataset.al })));
   $('#teB').onclick = () => teFmt({ bold: !(TE && TE.fmt.bold) });
@@ -23679,7 +23966,7 @@ function bindUI() {
   $('#bText').onclick = () => {
     const sp = curSpread(); if (!sp) return toast('Chưa có trang đôi');
     const spot = Typo.suggestSpot(state.project, sp, spreadTypo(state.sel).map((x) => x.el.bbox)), r = $('#bText').getBoundingClientRect();
-    showMenu(r.left, r.bottom + 4, pairItems((t, s, c) => insertText(state.sel, spot.x, spot.y, t, s, c)));
+    showMenu(r.left, r.bottom + 4, pairItems((t, s, c, x) => insertText(state.sel, spot.x, spot.y, t, s, c, x)));
   };
   $('#pkClose').onclick = () => { $('#picker').hidden = true; };
   $('#bPhDel').onclick = () => removePhotos([...picked]);
@@ -23948,10 +24235,11 @@ $('#exStart').onclick = async () => {
   if (!exDir) return toast('Hãy chọn thư mục lưu file');
   const btn = $('#exStart'); btn.disabled = true;
   api.onExportProgress((pr) => { $('#exBar').style.width = Math.round((pr.done / pr.total) * 100) + '%'; $('#exMsg').textContent = pr.message; });
+  await ensureUnderAll();
   const r = await api.runExport({
     project: serialize(), format: $('#exFmt').value, mode: $('#exMode').value, bleed: $('#exBleed').checked,
     profile: $('#exProf').value, outDir: exDir, name: $('#exName').value,
-    overlays: state.project.spreads.map((_, i) => spreadTypo(i).map(({ el: t }) => ({ svg: Typo.toSvg(t), title: t.title || t.sub || '' }))),
+    overlays: state.project.spreads.map((sp, i) => spreadTypo(i).map(({ key, el: t }) => ({ svg: typoSvg(sp, key, t), title: t.title || t.sub || '' }))),
   });
   btn.disabled = false;
   if (r.ok) { $('#exMsg').textContent = `Hoàn tất: ${r.files.length} file`; $('#exBar').style.width = '100%'; if (r.files[0]) api.showInFolder(r.files[0]); }
@@ -24140,7 +24428,8 @@ function bindVideo() {
     if (!b.ok) { $('#vMsg').textContent = 'Lỗi: ' + b.error; return; }
     VID.busy = true; VID.cancel = false; $('#vStart').disabled = true; $('#vClose').textContent = 'Hủy';
     const photos = {}; state.project.photos.forEach((p) => (photos[p.id] = p));
-    const overlays = state.project.spreads.map((_, i) => spreadTypo(i).map(({ el: t }) => ({ svg: Typo.toSvg(t) })));
+    await ensureUnderAll();
+    const overlays = state.project.spreads.map((sp, i) => spreadTypo(i).map(({ key, el: t }) => ({ svg: typoSvg(sp, key, t) })));
     const t0 = Date.now();
     let r;
     try {
@@ -24233,7 +24522,7 @@ async function boot() {
   if (restored) $('#saveState').textContent = 'Đã khôi phục';
 }
 boot();
-window.__lumiere = { serialize, typoEls, spreadTypo, importPaths, autoLayout, applyTpl, renderAll, state, get sel() { return state.sel; }, get project() { return state.project; } }; // phục vụ kiểm thử tự động
+window.__lumiere = { serialize, typoEls, spreadTypo, typoSvg, ensureUnderAll, importPaths, autoLayout, applyTpl, renderAll, state, get sel() { return state.sel; }, get project() { return state.project; } }; // phục vụ kiểm thử tự động
 })();
 
 </script>
